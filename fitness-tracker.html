@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html>
+<head>
+
+<title>AI Fitness Nutrition Tracker</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+
+body{
+font-family:Arial;
+margin:0;
+padding:20px;
+background-image:url("https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b");
+background-size:cover;
+background-position:center;
+color:white;
+}
+
+.container{
+max-width:450px;
+margin:auto;
+background:rgba(0,0,0,0.8);
+padding:20px;
+border-radius:16px;
+}
+
+h1{
+text-align:center;
+}
+
+.card{
+background:#111;
+padding:15px;
+border-radius:12px;
+margin-bottom:15px;
+}
+
+input,button{
+width:100%;
+padding:12px;
+margin-top:10px;
+border-radius:8px;
+border:none;
+font-size:16px;
+}
+
+button{
+background:#22c55e;
+font-weight:bold;
+}
+
+button:hover{
+background:#16a34a;
+}
+
+.progress{
+background:#333;
+height:20px;
+border-radius:10px;
+margin-top:6px;
+overflow:hidden;
+}
+
+.bar{
+height:100%;
+background:#22c55e;
+width:0%;
+}
+
+.meal{
+background:#222;
+padding:10px;
+border-radius:8px;
+margin-top:10px;
+}
+
+img{
+width:100%;
+border-radius:10px;
+margin-top:10px;
+}
+
+.small{
+font-size:14px;
+opacity:0.8;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>Fitness AI Tracker</h1>
+
+<div class="card">
+
+<input id="mealInput" placeholder="Type what you ate (example: 3 eggs and toast)">
+
+<input type="file" id="photoInput" accept="image/*">
+
+<button onclick="analyzeMeal()">Analyze Meal</button>
+
+<div id="photoPreview"></div>
+
+</div>
+
+<div class="card">
+
+<b>Meal Nutrition</b><br>
+
+Calories: <span id="calories">0</span><br>
+Protein: <span id="protein">0</span> g<br>
+Fat: <span id="fat">0</span> g<br>
+Carbs: <span id="carbs">0</span> g<br>
+Sugar: <span id="sugar">0</span> g
+
+</div>
+
+<div class="card">
+
+<b>Daily Totals</b><br>
+
+Calories: <span id="totalCalories">0</span> / 2000
+
+<div class="progress">
+<div id="calBar" class="bar"></div>
+</div>
+
+Protein: <span id="totalProtein">0</span> / 130g
+
+<div class="progress">
+<div id="proteinBar" class="bar"></div>
+</div>
+
+</div>
+
+<div class="card">
+
+<b>Today's Meals</b>
+
+<div id="mealList"></div>
+
+</div>
+
+</div>
+
+<script>
+
+let totalCalories = Number(localStorage.getItem("calories")) || 0
+let totalProtein = Number(localStorage.getItem("protein")) || 0
+
+const foods = {
+
+egg:{cal:70,protein:6,fat:5,carbs:0.6,sugar:0.5},
+eggs:{cal:70,protein:6,fat:5,carbs:0.6,sugar:0.5},
+
+steak:{cal:271,protein:26,fat:19,carbs:0,sugar:0},
+chicken:{cal:239,protein:27,fat:14,carbs:0,sugar:0},
+
+pizza:{cal:285,protein:12,fat:10,carbs:36,sugar:4},
+burger:{cal:354,protein:17,fat:17,carbs:29,sugar:5},
+
+toast:{cal:75,protein:3,fat:1,carbs:13,sugar:2},
+
+potato:{cal:160,protein:4,fat:0,carbs:37,sugar:2},
+
+proteinshake:{cal:160,protein:30,fat:2,carbs:4,sugar:1},
+
+rice:{cal:200,protein:4,fat:1,carbs:45,sugar:0},
+pasta:{cal:220,protein:8,fat:1.5,carbs:43,sugar:2},
+
+bacon:{cal:43,protein:3,fat:3.3,carbs:0.1,sugar:0},
+sausage:{cal:229,protein:9,fat:19,carbs:2,sugar:1},
+
+milk:{cal:120,protein:8,fat:5,carbs:12,sugar:11},
+cheese:{cal:113,protein:7,fat:9,carbs:1,sugar:0}
+
+}
+
+updateTotals()
+
+function analyzeMeal(){
+
+let text = document.getElementById("mealInput").value.toLowerCase()
+
+let words = text.split(" ")
+
+let calories=0
+let protein=0
+let fat=0
+let carbs=0
+let sugar=0
+
+let multiplier=1
+
+for(let w of words){
+
+if(!isNaN(w)){
+multiplier=parseInt(w)
+continue
+}
+
+if(foods[w]){
+
+let food=foods[w]
+
+calories+=food.cal*multiplier
+protein+=food.protein*multiplier
+fat+=food.fat*multiplier
+carbs+=food.carbs*multiplier
+sugar+=food.sugar*multiplier
+
+multiplier=1
+
+}
+
+}
+
+document.getElementById("calories").innerText=Math.round(calories)
+document.getElementById("protein").innerText=Math.round(protein)
+document.getElementById("fat").innerText=Math.round(fat)
+document.getElementById("carbs").innerText=Math.round(carbs)
+document.getElementById("sugar").innerText=Math.round(sugar)
+
+totalCalories+=calories
+totalProtein+=protein
+
+localStorage.setItem("calories",totalCalories)
+localStorage.setItem("protein",totalProtein)
+
+updateTotals()
+
+addMeal(text,calories,protein)
+
+showPhoto()
+
+}
+
+function updateTotals(){
+
+document.getElementById("totalCalories").innerText=Math.round(totalCalories)
+document.getElementById("totalProtein").innerText=Math.round(totalProtein)
+
+document.getElementById("calBar").style.width=(totalCalories/2000*100)+"%"
+document.getElementById("proteinBar").style.width=(totalProtein/130*100)+"%"
+
+}
+
+function addMeal(name,cal,prot){
+
+let div=document.createElement("div")
+
+div.className="meal"
+
+div.innerHTML="<b>"+name+"</b><br>"+Math.round(cal)+" calories | "+Math.round(prot)+"g protein"
+
+document.getElementById("mealList").appendChild(div)
+
+}
+
+function showPhoto(){
+
+let file=document.getElementById("photoInput").files[0]
+
+if(!file) return
+
+let reader=new FileReader()
+
+reader.onload=function(e){
+
+document.getElementById("photoPreview").innerHTML="<img src='"+e.target.result+"'>"
+
+}
+
+reader.readAsDataURL(file)
+
+}
+
+</script>
+
+</body>
+</html>
